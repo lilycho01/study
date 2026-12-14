@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공부자료 만들기</title>
+<meta name="theme-color" content="#2948ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1220);--ink:light-dark(#14161c,#eef0f6);--mute:light-dark(#5b6170,#a3a9b8);--line:light-dark(#e2e5ec,#262b3d);--card:light-dark(#f5f7fb,#171b2c);--blue:#2948ff;--hi:#ffe14d;--hiInk:#14161c;--bad:light-dark(#c62828,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+header{background:var(--blue);color:#fff;padding:20px 16px 24px}
+header .in,main{max-width:900px;margin:0 auto}
+header h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:900;letter-spacing:-.02em}
+header h1 mark{background:var(--hi);color:var(--hiInk);padding:0 .15em}
+header p{margin:8px 0 0;opacity:.92;font-size:15px}
+main{padding:18px 16px 80px}
+h2{font-size:22px;margin:28px 0 10px;line-height:1.2}
+.drop{border:2px dashed var(--blue);border-radius:14px;padding:24px 16px;text-align:center;background:var(--card);cursor:pointer}
+.drop strong{display:block;font-size:19px}
+.drop span{color:var(--mute);font-size:14px}
+input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:17px}
+textarea{resize:vertical;min-height:120px;line-height:1.6}
+label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.btn{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn.main{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+.btn.hi{background:var(--hi);color:var(--hiInk);border-color:var(--hi);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{min-height:38px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin:14px 0}
+.th{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.th img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.th b{position:absolute;top:6px;left:6px;background:var(--blue);color:#fff;border-radius:6px;padding:0 7px;font-size:13px}
+.th .row{gap:0;justify-content:space-between}
+.th button{flex:1;min-height:40px;border:0;background:none;cursor:pointer;font-size:16px}
+.th .st{position:absolute;inset:auto 0 40px 0;background:rgba(0,0,0,.65);color:#fff;font-size:12px;text-align:center;padding:2px}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+.note{font-size:14px;color:var(--mute)}
+.tip{background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px;margin:14px 0}
+.err{color:var(--bad);font-size:14px}
+.sets{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.sets li{border-bottom:1px solid var(--line)}
+.sets a{display:flex;justify-content:space-between;gap:10px;padding:16px 4px;color:inherit;text-decoration:none}
+.sets small{color:var(--mute);white-space:nowrap}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:6px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.item .hd{display:flex;gap:10px;align-items:center}
+.num{flex:none;font-weight:900;font-size:20px;color:var(--blue);min-width:2ch}
+.pg{flex:none;font-size:12px;color:var(--mute)}
+.item .hd input{font-weight:700}
+.mn{display:flex;gap:8px;align-items:center;margin-top:8px}
+.mn span{flex:none;background:var(--hi);color:var(--hiInk);font-weight:700;font-size:13px;border-radius:6px;padding:2px 8px}
+dialog{border:0;border-radius:14px;padding:20px;max-width:420px;background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+#pdfroom{position:fixed;left:-20000px;top:0}
+.pp{width:794px;height:1123px;background:#fff;color:#111;padding:60px 64px;font:15px/1.65 "Noto Sans KR",sans-serif;display:flex;flex-direction:column}
+.pp .body{flex:1;overflow:hidden}
+.pp .ft{font-size:11px;color:#888;text-align:center;padding-top:8px}
+.pp h1{font-size:28px;margin:0 0 4px;line-height:1.2}
+.pp .sub{color:#666;font-size:13px;margin-bottom:20px;border-bottom:2px solid #2948ff;padding-bottom:10px}
+.pp .ih{margin:18px 0 6px;font-weight:700;font-size:17px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pp .ih .n{color:#2948ff;font-weight:900}
+.pp .ih .m{background:#ffe14d;font-size:13px;padding:1px 7px;border-radius:4px}
+.pp .ih .p{color:#999;font-size:11px;font-weight:400;margin-left:auto}
+.pp .ln{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding-left:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>공부자료 <mark>만들기</mark></h1>
+<p>사진을 페이지 순서대로 고르면 번호 · 제목 · 두문자 · 내용으로 옮겨 적어 Anki 파일과 PDF로 만들어요.</p>
+</div></header>
+<main id="app"></main>
+<div id="pdfroom"></div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><p id="dlgMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="dlgNo">취소</button><button class="btn main" id="dlgYes">확인</button></div></dialog>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app');
+let pages=[],busy=false,cur=null,saveT=null;
+
+/* ---------- storage (this phone only) ---------- */
+function loadAll(){try{return JSON.parse(localStorage.getItem('studysets')||'[]')}catch(_){return []}}
+function saveAll(a){try{localStorage.setItem('studysets',JSON.stringify(a));return true}catch(_){toast('폰 저장 공간이 부족해서 저장하지 못했어요.');return false}}
+function getSet(id){return loadAll().find(s=>s.id===id)}
+function putSet(s){const a=loadAll();const i=a.findIndex(x=>x.id===s.id);if(i<0)a.push(s);else a[i]=s;return saveAll(a)}
+function delSet(id){saveAll(loadAll().filter(s=>s.id!==id))}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)}
+function ask(msg){return new Promise(r=>{const d=$('#dlg');$('#dlgMsg').textContent=msg;d.showModal();$('#dlgYes').onclick=()=>{d.close();r(true)};$('#dlgNo').onclick=()=>{d.close();r(false)}})}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function newId(){return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+/* ---------- routing ---------- */
+function route(){flush();const h=location.hash.slice(1);if(h&&h.startsWith('s'))openSet(h);else{cur=null;home()}}
+window.addEventListener('hashchange',route);
+
+function home(){
+  app.innerHTML=`
+  <h2>새 자료</h2>
+  <label class="f" for="nm">자료 이름</label>
+  <input type="text" id="nm" placeholder="예: 재무회계 3장" value="${esc(sessionStorage.getItem('nm')||'')}">
+  ${uploader()}
+  <div class="tip">사진은 이 폰 안에서 읽어요. 인터넷으로 보내지 않아요. 처음 한 번은 한글 글자 데이터를 받느라 오래 걸리니 와이파이에서 해 주세요. 자동으로 읽은 거라 틀린 글자가 있을 수 있어요. 만든 뒤 사진과 비교해서 고쳐 주세요.</div>
+  <h2>내 자료</h2><div id="list"></div>`;
+  $('#nm').oninput=e=>{try{sessionStorage.setItem('nm',e.target.value)}catch(_){}};
+  bindUploader();
+  const arr=loadAll().sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('#list').innerHTML=arr.length?'<ul class="sets">'+arr.map(s=>`<li><a href="#${esc(s.id)}"><b>${esc(s.name)}</b><small>${s.items.length}개 · ${esc(s.date)}</small></a></li>`).join('')+'</ul>':'<p class="note">아직 만든 자료가 없어요.</p>';
+}
+
+/* ---------- uploader ---------- */
+function uploader(){return `
+  <div class="drop" id="drop" tabindex="0" role="button"><strong>사진 고르기</strong><span>여러 장 한 번에 · 고른 순서가 페이지 순서예요</span></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="row"><button class="btn main" id="go" disabled>자료 만들기</button><button class="btn" id="clr" hidden>사진 모두 빼기</button></div>
+  <div id="pw" hidden><div class="prog"><i id="pbar"></i></div><div class="note" id="ptxt"></div></div>
+  <p class="err" id="uerr"></p>`}
+function bindUploader(){
+  const drop=$('#drop');
+  drop.onclick=()=>{if(!busy)$('#fileIn').click()};
+  drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();drop.click()}};
+  $('#go').onclick=generate;
+  $('#clr').onclick=()=>{pages.forEach(p=>URL.revokeObjectURL(p.url));pages=[];renderThumbs()};
+  renderThumbs();
+}
+$('#fileIn').onchange=e=>{[...e.target.files].filter(f=>f.type.startsWith('image/')).forEach(f=>pages.push({blob:f,url:URL.createObjectURL(f),status:''}));e.target.value='';renderThumbs()};
+function renderThumbs(){
+  const t=$('#thumbs');if(!t)return;
+  t.innerHTML=pages.map((p,i)=>`<div class="th"><img src="${p.url}" alt="${i+1}쪽"><b>${i+1}</b>${p.status?`<div class="st">${esc(p.status)}</div>`:''}<div class="row"><button data-a="up" data-i="${i}" aria-label="앞으로">◀</button><button data-a="rm" data-i="${i}" aria-label="빼기">✕</button><button data-a="dn" data-i="${i}" aria-label="뒤로">▶</button></div></div>`).join('');
+  t.onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const i=+b.dataset.i,a=b.dataset.a;
+    if(a==='rm'){URL.revokeObjectURL(pages[i].url);pages.splice(i,1)}
+    if(a==='up'&&i>0)[pages[i-1],pages[i]]=[pages[i],pages[i-1]];
+    if(a==='dn'&&i<pages.length-1)[pages[i+1],pages[i]]=[pages[i],pages[i+1]];
+    renderThumbs()};
+  $('#go').disabled=busy||!pages.length;
+  $('#go').textContent=pages.some(p=>p.status==='실패')?'못 읽은 쪽 다시 읽기':(cur?'이 자료에 이어 붙이기':'자료 만들기');
+  $('#clr').hidden=!pages.length||busy;
+}
+
+/* ---------- OCR ---------- */
+let worker=null,onProg=null;
+async function getWorker(){
+  if(worker)return worker;
+  if(!window.Tesseract)throw new Error('글자인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  worker=await Tesseract.createWorker(['kor','eng'],1,{logger:m=>onProg&&onProg(m)});
+  await worker.setParameters({preserve_interword_spaces:'1'});
+  return worker;
+}
+async function prep(blob){
+  const bmp=await createImageBitmap(blob);
+  const long=Math.max(bmp.width,bmp.height);
+  const k=long<1800?1800/long:Math.min(1,3000/long);
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.15)';g.drawImage(bmp,0,0,c.width,c.height);
+  return c;
+}
+const HEAD=/^(제\s*\d+\s*[장절편부관]|chapter\s*\d+|part\s*\d+|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\s*[.)]?\s|[IVX]{1,4}\.\s|\d+(-\d+)+\s|\d+(\.\d+)+\s|[■□◆◇◈▣【\[〔<《]|section\s*\d+)/i;
+const ENUM=/^\s*(?:[①-⑳㉠-㉭㉮-㉻❶-❿⑴-⒇ⓐ-ⓩ@®©]\)?|\(?\d{1,2}[).]|\(?[가나다라마바사아자차카타파하][).]|[-–·•▪▶▷○◦∙*※]|[a-zA-Z][).])\s*/;
+function clean(t){return t.replace(/\s+$/,'').replace(/^\s+/,'').replace(/ {2,}/g,' ')}
+function structure(data){
+  let lines=(data.lines||[]).map(l=>({text:clean(l.text||''),y0:l.bbox.y0,y1:l.bbox.y1,h:(l.bbox.y1-l.bbox.y0),conf:l.confidence})).filter(l=>l.text);
+  // ghost lines: a smaller line mostly inside a bigger line's height is a misread copy of it
+  lines=lines.filter(l=>!lines.some(o=>o!==l&&o.h>=l.h*1.3&&(Math.min(o.y1,l.y1)-Math.max(o.y0,l.y0))>=l.h*0.6));
+  // drop page numbers / noise
+  lines=lines.filter(l=>!/^[-–\s]*\d{1,4}[-–\s]*$/.test(l.text)&&!(l.text.length<=2&&l.conf<50));
+  if(!lines.length)return [];
+  const hs=lines.map(l=>l.h).sort((a,b)=>a-b),med=hs[Math.floor(hs.length/2)]||1;
+  const isHead=l=>l.text.length<=45&&!ENUM.test(l.text)&&(l.h>=med*1.35||HEAD.test(l.text));
+  const items=[];let it=null;
+  for(const l of lines){
+    if(isHead(l)){
+      if(it&&!it.body.length&&it.title!=='(제목 없음)'){it.title+=' '+l.text;continue}   // two-line title
+      it={title:l.text,body:[]};items.push(it);
+    }else{
+      if(!it){it={title:'(제목 없음)',body:[]};items.push(it)}
+      it.body.push(l.text);
+    }
+  }
+  return items.map(x=>{
+    if(x.title==='(제목 없음)'&&x.body.length>1&&x.body[0].length<=30){x.title=x.body.shift()}
+    return {title:x.title,mnemonic:mnemonic(x.body),content:x.body.join('\n')};
+  });
+}
+function mnemonic(body){
+  for(const l of body){const m=l.match(/두문자\s*[:：)\]]?\s*(.+)/);if(m)return m[1].trim()}
+  const firsts=[];
+  for(const l of body){if(!ENUM.test(l))continue;const ch=l.replace(ENUM,'').match(/[가-힣A-Za-z0-9]/);if(ch)firsts.push(ch[0])}
+  return firsts.length>=2?firsts.join(''):'';
+}
+async function generate(){
+  if(busy||!pages.length)return;
+  busy=true;renderThumbs();$('#uerr').textContent='';
+  let set=cur?cur:{id:newId(),name:($('#nm')?.value||'').trim()||('공부자료 '+today()),date:today(),created:Date.now(),updated:Date.now(),pages:0,items:[]};
+  const base=set.pages||0;
+  pages.forEach((p,i)=>{if(p.page==null)p.page=base+i+1});
+  set.pages=Math.max(base,...pages.map(p=>p.page));
+  const todo=pages.map((p,i)=>i).filter(i=>pages[i].status!=='완료');
+  $('#pw').hidden=false;
+  let done=0,fail=0;
+  try{
+    $('#ptxt').textContent='글자인식 준비 중… (처음엔 몇 분 걸릴 수 있어요)';
+    onProg=m=>{if(m.status&&/load|initializ/i.test(m.status))$('#ptxt').textContent='글자인식 준비 중… '+Math.round((m.progress||0)*100)+'%'};
+    const w=await getWorker();
+    for(const i of todo){
+      const p=pages[i];
+      p.status='읽는 중';renderThumbs();
+      onProg=m=>{if(m.status==='recognizing text'){$('#ptxt').textContent=`${i+1}쪽 읽는 중… ${Math.round(m.progress*100)}% (${done+1}/${todo.length})`;$('#pbar').style.width=((done+m.progress)/todo.length*100)+'%'}};
+      try{
+        const c=await prep(p.blob);
+        const {data}=await w.recognize(c);
+        const items=structure(data);
+        if(!items.length)throw new Error('글자 없음');
+        items.forEach(x=>x.page=p.page);
+        const at=set.items.findIndex(x=>x.page>p.page);
+        if(at<0)set.items.push(...items);else set.items.splice(at,0,...items);
+        p.status='완료';set.updated=Date.now();putSet(set);
+      }catch(e){p.status='실패';fail++}
+      done++;renderThumbs();
+    }
+  }catch(e){$('#uerr').textContent=e.message||'글자인식을 시작하지 못했어요.';busy=false;renderThumbs();return}
+  $('#pbar').style.width='100%';busy=false;
+  if(!fail){
+    $('#ptxt').textContent='모두 옮겼어요.';
+    pages.forEach(p=>URL.revokeObjectURL(p.url));pages=[];
+    try{sessionStorage.removeItem('nm')}catch(_){}
+    cur=set;if(location.hash.slice(1)===set.id)renderSet();else location.hash=set.id;
+  }else{
+    $('#ptxt').textContent=`${fail}쪽은 글자를 찾지 못했어요. 더 밝고 반듯하게 찍어서 바꾸거나, 다시 눌러 보세요.`;
+    if(set.items.length){cur=set}
+    renderThumbs();
+  }
+}
+
+/* ---------- set view ---------- */
+function openSet(id){
+  const s=getSet(id);
+  if(!s){app.innerHTML='<p class="note">이 자료를 찾지 못했어요.</p><p><a href="#">← 목록으로</a></p>';return}
+  if(!cur||cur.id!==id)cur=s;
+  renderSet();
+}
+function touch(){clearTimeout(saveT);saveT=setTimeout(flush,800)}
+function flush(){clearTimeout(saveT);if(cur){cur.updated=Date.now();putSet(cur)}}
+function renderSet(){
+  const d=cur;
+  app.innerHTML=`
+  <p><a href="#">← 내 자료</a></p>
+  <label class="f" for="sn">자료 이름</label>
+  <input type="text" id="sn" value="${esc(d.name)}">
+  <div class="bar"><div class="row">
+    <button class="btn hi" id="dlA">Anki 파일</button>
+    <button class="btn hi" id="dlP">PDF</button>
+    <button class="btn" id="shr" hidden>보내기</button>
+  </div></div>
+  <p class="note">${d.items.length}개 항목 · ${d.pages||0}쪽 · 고친 내용은 바로 저장돼요.</p>
+  <div id="items">${d.items.map(itemHTML).join('')}</div>
+  <button class="btn" id="addIt">＋ 항목 추가</button>
+  <h2>사진 더 붙이기</h2>
+  <p class="note">새 사진은 ${(d.pages||0)+1}쪽부터 이어져요.</p>
+  ${uploader()}
+  <h2>자료 지우기</h2>
+  <button class="btn" id="rmSet">이 자료 지우기</button>`;
+  bindUploader();
+  $('#sn').oninput=e=>{d.name=e.target.value;touch()};
+  const it=$('#items');
+  it.oninput=e=>{const f=e.target.dataset.f;if(!f)return;d.items[+e.target.closest('.item').dataset.i][f]=e.target.value;touch()};
+  it.onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('.item').dataset.i,a=b.dataset.a;
+    if(a==='del'){if(!await ask(`${i+1}번 「${d.items[i].title}」 항목을 지울까요?`))return;d.items.splice(i,1)}
+    if(a==='merge'&&i<d.items.length-1){const n=d.items[i+1];d.items[i].content=[d.items[i].content,n.title,n.content].filter(Boolean).join('\n');d.items[i].mnemonic=d.items[i].mnemonic||mnemonic(d.items[i].content.split('\n'));d.items.splice(i+1,1)}
+    if(a==='mn'){d.items[i].mnemonic=mnemonic(d.items[i].content.split('\n'));if(!d.items[i].mnemonic)toast('나열된 항목을 찾지 못했어요. 직접 적어 주세요.')}
+    flush();renderSet()};
+  $('#addIt').onclick=()=>{d.items.push({title:'새 항목',mnemonic:'',content:'',page:d.pages||1});flush();renderSet()};
+  $('#dlA').onclick=()=>{flush();download(`${fname(d.name)}_anki.txt`,new Blob([ankiText(d)],{type:'text/plain'}))};
+  $('#dlP').onclick=()=>{flush();makePDF().then(b=>b&&download(`${fname(d.name)}.pdf`,b))};
+  const sh=$('#shr');
+  if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.txt',{type:'text/plain'})]})){
+    sh.hidden=false;
+    sh.onclick=async()=>{flush();const b=await makePDF();if(!b)return;
+      const files=[new File([ankiText(d)],`${fname(d.name)}_anki.txt`,{type:'text/plain'}),new File([b],`${fname(d.name)}.pdf`,{type:'application/pdf'})];
+      try{await navigator.share({files,title:d.name})}catch(_){}};
+  }
+  $('#rmSet').onclick=async()=>{if(!await ask(`「${d.name}」 자료를 지울까요? 되돌릴 수 없어요.`))return;clearTimeout(saveT);delSet(d.id);cur=null;location.hash='';toast('지웠어요.')};
+  $('#dlA').disabled=$('#dlP').disabled=!d.items.length;
+}
+function itemHTML(x,i){
+  return `<div class="item" data-i="${i}">
+  <div class="hd"><span class="num">${i+1}</span><input type="text" data-f="title" value="${esc(x.title)}" aria-label="${i+1}번 제목"><span class="pg">${x.page}쪽</span></div>
+  <div class="mn"><span>두문자</span><input type="text" data-f="mnemonic" value="${esc(x.mnemonic)}" aria-label="${i+1}번 두문자" placeholder="없음"></div>
+  <label class="f">내용</label>
+  <textarea data-f="content" aria-label="${i+1}번 내용" rows="${Math.min(18,Math.max(4,x.content.split('\n').length+1))}">${esc(x.content)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-a="mn">두문자 다시 만들기</button><button class="btn sm" data-a="merge">아래 항목과 합치기</button><button class="btn sm" data-a="del">지우기</button></div>
+  </div>`;
+}
+
+/* ---------- exports ---------- */
+function fname(s){return (s||'공부자료').replace(/[\\/:*?"<>|]/g,'_').slice(0,80)}
+function ankiText(d){
+  const h=s=>esc(String(s).replace(/\t/g,'    ')).replace(/\n/g,'<br>');
+  const tag=esc((d.name||'공부자료').trim().replace(/\s+/g,'_'));
+  const lines=['#separator:tab','#html:true','#tags column:3'];
+  d.items.forEach((x,i)=>lines.push([`${i+1}. ${h(x.title)}`,(x.mnemonic?`<b>두문자: ${h(x.mnemonic)}</b><br><br>`:'')+h(x.content),tag].join('\t')));
+  return lines.join('\n')+'\n';
+}
+function download(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('다운로드 폴더에 저장했어요.');
+}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function makePDF(){
+  const d=cur,btn=$('#dlP');btn.disabled=true;btn.textContent='PDF 만드는 중…';
+  try{
+    await Promise.all([loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+    await document.fonts.ready;
+    const room=$('#pdfroom');room.innerHTML='';const pg=[];
+    const newPage=()=>{const p=document.createElement('div');p.className='pp';p.innerHTML='<div class="body"></div><div class="ft"></div>';room.appendChild(p);pg.push(p);return p.firstChild};
+    let body=newPage();
+    body.innerHTML=`<h1>${esc(d.name)}</h1><div class="sub">${d.items.length}개 항목 · ${d.pages||0}쪽 · ${esc(today())}</div>`;
+    const put=el=>{body.appendChild(el);if(body.scrollHeight>body.clientHeight+1&&body.childElementCount>1){el.remove();body=newPage();body.appendChild(el)}};
+    d.items.forEach((x,i)=>{
+      const h=document.createElement('div');h.className='ih';
+      h.innerHTML=`<span class="n">${i+1}.</span><span>${esc(x.title)}</span>${x.mnemonic?`<span class="m">두문자 ${esc(x.mnemonic)}</span>`:''}<span class="p">${x.page}쪽</span>`;
+      const ls=x.content.split('\n');
+      const f=document.createElement('div');f.className='ln';f.textContent=ls[0]||' ';
+      const w=document.createElement('div');w.append(h,f);put(w);
+      ls.slice(1).forEach(l=>{const e=document.createElement('div');e.className='ln';e.textContent=l||' ';put(e)});
+    });
+    pg.forEach((p,i)=>p.lastChild.textContent=`${i+1} / ${pg.length}`);
+    const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
+    for(let i=0;i<pg.length;i++){
+      btn.textContent=`PDF 만드는 중… ${i+1}/${pg.length}`;
+      const c=await html2canvas(pg[i],{scale:2,backgroundColor:'#ffffff'});
+      if(i)pdf.addPage();
+      pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,595.28,841.89);
+    }
+    room.innerHTML='';
+    return pdf.output('blob');
+  }catch(e){toast('PDF를 만들지 못했어요. 인터넷 연결을 확인해 주세요.');return null}
+  finally{btn.disabled=false;btn.textContent='PDF'}
+}
+
+window.addEventListener('pagehide',flush);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__test={structure,mnemonic,ankiText,prep};
+route();
+}
+</script>
+</body>
+</html>
