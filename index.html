@@ -86,7 +86,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 <div id="pdfroom"></div>
 <div id="toast" role="status"></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="dlgNo">취소</button><button class="btn main" id="dlgYes">확인</button></div></dialog>
-<input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="fileIn" accept="image/*,application/pdf,.pdf" multiple hidden>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 {
@@ -118,7 +118,7 @@ function home(){
   <label class="f" for="nm">자료 이름</label>
   <input type="text" id="nm" placeholder="예: 재무회계 3장" value="${esc(sessionStorage.getItem('nm')||'')}">
   ${uploader()}
-  <div class="tip">사진은 이 폰 안에서 읽어요. 인터넷으로 보내지 않아요. 처음 한 번은 한글 글자 데이터를 받느라 오래 걸리니 와이파이에서 해 주세요. 자동으로 읽은 거라 틀린 글자가 있을 수 있어요. 만든 뒤 사진과 비교해서 고쳐 주세요.</div>
+  <div class="tip">사진·PDF는 이 폰 안에서 읽어요. 인터넷으로 보내지 않아요. 글자가 들어 있는 PDF는 글자를 그대로 가져와서 정확하고, 스캔한 PDF는 사진처럼 글자인식으로 읽어요. 처음 한 번은 한글 글자 데이터를 받느라 오래 걸리니 와이파이에서 해 주세요. 자동으로 읽은 거라 틀린 글자가 있을 수 있어요. 만든 뒤 사진과 비교해서 고쳐 주세요.</div>
   <h2>내 자료</h2><div id="list"></div>`;
   $('#nm').oninput=e=>{try{sessionStorage.setItem('nm',e.target.value)}catch(_){}};
   bindUploader();
@@ -128,7 +128,7 @@ function home(){
 
 /* ---------- uploader ---------- */
 function uploader(){return `
-  <div class="drop" id="drop" tabindex="0" role="button"><strong>사진 고르기</strong><span>여러 장 한 번에 · 고른 순서가 페이지 순서예요</span></div>
+  <div class="drop" id="drop" tabindex="0" role="button"><strong>사진·PDF 고르기</strong><span>여러 개 한 번에 · 고른 순서가 페이지 순서예요</span></div>
   <div class="thumbs" id="thumbs"></div>
   <div class="row"><button class="btn main" id="go" disabled>자료 만들기</button><button class="btn" id="clr" hidden>사진 모두 빼기</button></div>
   <div id="pw" hidden><div class="prog"><i id="pbar"></i></div><div class="note" id="ptxt"></div></div>
@@ -141,17 +141,32 @@ function bindUploader(){
   $('#clr').onclick=()=>{pages.forEach(p=>URL.revokeObjectURL(p.url));pages=[];renderThumbs()};
   renderThumbs();
 }
-$('#fileIn').onchange=e=>{[...e.target.files].filter(f=>f.type.startsWith('image/')).forEach(f=>pages.push({blob:f,url:URL.createObjectURL(f),status:''}));e.target.value='';renderThumbs()};
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+$('#fileIn').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';
+  for(const f of fs){
+    if(f.type.startsWith('image/'))pages.push({blob:f,url:URL.createObjectURL(f),status:'',n:1});
+    else if(isPdf(f)){
+      const p={blob:f,url:PDF_ICON,status:'여는 중',n:1,pdf:true};pages.push(p);renderThumbs();
+      try{const r=await pdfInfo(f);p.n=r.n;p.url=r.url||PDF_ICON;p.status=''}
+      catch(err){pages.splice(pages.indexOf(p),1);$('#uerr').textContent=`「${f.name}」을 열지 못했어요. 암호가 걸렸거나 깨진 PDF일 수 있어요.`}
+    }
+  }
+  renderThumbs();
+};
+const PDF_ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40"><rect width="30" height="40" fill="#fff"/><rect x="0" y="28" width="30" height="12" fill="#2948ff"/><text x="15" y="37" font-size="8" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">PDF</text></svg>');
 function renderThumbs(){
   const t=$('#thumbs');if(!t)return;
-  t.innerHTML=pages.map((p,i)=>`<div class="th"><img src="${p.url}" alt="${i+1}쪽"><b>${i+1}</b>${p.status?`<div class="st">${esc(p.status)}</div>`:''}<div class="row"><button data-a="up" data-i="${i}" aria-label="앞으로">◀</button><button data-a="rm" data-i="${i}" aria-label="빼기">✕</button><button data-a="dn" data-i="${i}" aria-label="뒤로">▶</button></div></div>`).join('');
+  let pg=0;
+  t.innerHTML=pages.map((p,i)=>{const a=pg+1;pg+=p.n;const lab=p.n>1?`${a}~${pg}쪽`:`${a}`;
+    return `<div class="th"><img src="${p.url}" alt="${esc(p.pdf?p.blob.name:a+'쪽')}"><b>${lab}</b>${p.pdf?`<div class="st" style="bottom:auto;top:30px;background:var(--blue)">PDF ${p.n}쪽</div>`:''}${p.status?`<div class="st">${esc(p.status)}</div>`:''}<div class="row"><button data-a="up" data-i="${i}" aria-label="앞으로">◀</button><button data-a="rm" data-i="${i}" aria-label="빼기">✕</button><button data-a="dn" data-i="${i}" aria-label="뒤로">▶</button></div></div>`}).join('');
   t.onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const i=+b.dataset.i,a=b.dataset.a;
     if(a==='rm'){URL.revokeObjectURL(pages[i].url);pages.splice(i,1)}
     if(a==='up'&&i>0)[pages[i-1],pages[i]]=[pages[i],pages[i-1]];
     if(a==='dn'&&i<pages.length-1)[pages[i+1],pages[i]]=[pages[i],pages[i+1]];
     renderThumbs()};
-  $('#go').disabled=busy||!pages.length;
-  $('#go').textContent=pages.some(p=>p.status==='실패')?'못 읽은 쪽 다시 읽기':(cur?'이 자료에 이어 붙이기':'자료 만들기');
+  $('#go').disabled=busy||!pages.length||pages.some(p=>p.status==='여는 중');
+  $('#go').textContent=pages.some(p=>/실패/.test(p.status))?'못 읽은 쪽 다시 읽기':(cur?'이 자료에 이어 붙이기':'자료 만들기');
   $('#clr').hidden=!pages.length||busy;
 }
 
@@ -173,21 +188,77 @@ async function prep(blob){
   return c;
 }
 const HEAD=/^(제\s*\d+\s*[장절편부관]|chapter\s*\d+|part\s*\d+|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\s*[.)]?\s|[IVX]{1,4}\.\s|\d+(-\d+)+\s|\d+(\.\d+)+\s|[■□◆◇◈▣【\[〔<《]|section\s*\d+)/i;
-const ENUM=/^\s*(?:[①-⑳㉠-㉭㉮-㉻❶-❿⑴-⒇ⓐ-ⓩ@®©]\)?|\(?\d{1,2}[).]|\(?[가나다라마바사아자차카타파하][).]|[-–·•▪▶▷○◦∙*※]|[a-zA-Z][).])\s*/;
+const ENUM=/^\s*(?:[①-⑳㉠-㉭㉮-㉻❶-❿⑴-⒇ⓐ-ⓩ@®©]\)?|ㅇ\d?(?=\s)|\(?\d{1,2}[).](?!\d)|\(?[가나다라마바사아자차카타파하][).]|[-–·•▪▶▷○◦∙*※Ÿ§❍◎➢➤✓]|[a-zA-Z][).])\s*/;
 function clean(t){return t.replace(/\s+$/,'').replace(/^\s+/,'').replace(/ {2,}/g,' ')}
-function structure(data){
+/* ---------- PDF ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const CMAPS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/';
+let pdfjs=null;
+async function getPdfjs(){
+  if(pdfjs)return pdfjs;
+  await loadScript(PDFJS+'pdf.worker.min.js');   // 워커를 먼저 올리면 이 화면 안에서 돈다
+  await loadScript(PDFJS+'pdf.min.js');
+  pdfjs=window.pdfjsLib;pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+  return pdfjs;
+}
+async function openPdf(f){const L=await getPdfjs();return L.getDocument({data:new Uint8Array(await f.arrayBuffer()),cMapUrl:CMAPS,cMapPacked:true,isEvalSupported:false}).promise}
+async function renderPage(page,long){
+  const v0=page.getViewport({scale:1}),vp=page.getViewport({scale:long/Math.max(v0.width,v0.height)});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:g,viewport:vp}).promise;
+  return c;
+}
+async function pdfInfo(f){
+  const doc=await openPdf(f);
+  try{
+    let url=null;
+    try{const c=await renderPage(await doc.getPage(1),300);url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/jpeg',.8)))}catch(_){}
+    return {n:doc.numPages,url};
+  }finally{doc.destroy()}
+}
+// 글자가 들어 있는 PDF: 글자와 글자 크기를 그대로 가져와 줄로 묶는다
+async function pdfLines(page){
+  const tc=await page.getTextContent(),vp=page.getViewport({scale:1});
+  const out=[];let L=null;
+  for(const it of tc.items){
+    if(!('str' in it))continue;
+    const h=Math.hypot(it.transform[2],it.transform[3])||it.height||10,x=it.transform[4],y=vp.height-it.transform[5];
+    if(it.str.trim()){
+      if(L&&Math.abs(y-L.y)<=Math.max(h,L.h)*0.5&&x>=L.x-h){
+        L.text+=(x-L.x>h*0.25&&!/\s$/.test(L.text)&&!/^\s/.test(it.str)?' ':'')+it.str;L.x=x+(it.width||0);L.h=Math.max(L.h,h);
+      }else{L={text:it.str,y,h,x:x+(it.width||0)};out.push(L)}
+    }
+    if(it.hasEOL)L=null;
+  }
+  return {lines:out.map(l=>({text:l.text,bbox:{y0:l.y-l.h,y1:l.y},confidence:100}))};
+}
+function structure(data,fromText){
   let lines=(data.lines||[]).map(l=>({text:clean(l.text||''),y0:l.bbox.y0,y1:l.bbox.y1,h:(l.bbox.y1-l.bbox.y0),conf:l.confidence})).filter(l=>l.text);
-  // ghost lines: a smaller line mostly inside a bigger line's height is a misread copy of it
-  lines=lines.filter(l=>!lines.some(o=>o!==l&&o.h>=l.h*1.3&&(Math.min(o.y1,l.y1)-Math.max(o.y0,l.y0))>=l.h*0.6));
+  // ghost lines: a smaller line mostly inside a bigger line's height is a misread copy of it (글자인식에서만)
+  if(!fromText)lines=lines.filter(l=>!lines.some(o=>o!==l&&o.h>=l.h*1.3&&(Math.min(o.y1,l.y1)-Math.max(o.y0,l.y0))>=l.h*0.6));
   // drop page numbers / noise
   lines=lines.filter(l=>!/^[-–\s]*\d{1,4}[-–\s]*$/.test(l.text)&&!(l.text.length<=2&&l.conf<50));
   if(!lines.length)return [];
   const hs=lines.map(l=>l.h).sort((a,b)=>a-b),med=hs[Math.floor(hs.length/2)]||1;
-  const isHead=l=>l.text.length<=45&&!ENUM.test(l.text)&&(l.h>=med*1.35||HEAD.test(l.text));
+  // 글자 PDF는 글자 크기가 정확해서 조금만 커도 제목으로 본다
+  const big=l=>l.text.length<=45&&l.h>=med*(fromText?1.15:1.35)&&(fromText||!ENUM.test(l.text));
+  const NUMH=/^\d{1,2}\.\s/;
+  const heads=lines.map((l,i)=>{
+    if(big(l))return true;
+    if(l.text.length>45)return false;
+    if(!ENUM.test(l.text)&&HEAD.test(l.text))return true;
+    // "1. 윤리"처럼 짧은 번호 줄이 앞뒤 번호 줄 없이 혼자 있으면 소제목
+    if(NUMH.test(l.text)&&l.text.length<=30){
+      const nb=[lines[i-1],lines[i+1]].filter(o=>o&&!big(o));
+      return !nb.some(o=>NUMH.test(o.text));
+    }
+    return false;
+  });
   const items=[];let it=null;
-  for(const l of lines){
-    if(isHead(l)){
-      if(it&&!it.body.length&&it.title!=='(제목 없음)'){it.title+=' '+l.text;continue}   // two-line title
+  for(const [i,l] of lines.entries()){
+    if(heads[i]){
+      if(it&&!it.body.length&&it.title!=='(제목 없음)'){it.title+=(NUMH.test(l.text)?' › ':' ')+l.text;continue}   // 두 줄 제목, 큰 제목 › 작은 제목
       it={title:l.text,body:[]};items.push(it);
     }else{
       if(!it){it={title:'(제목 없음)',body:[]};items.push(it)}
@@ -195,45 +266,100 @@ function structure(data){
     }
   }
   return items.map(x=>{
-    if(x.title==='(제목 없음)'&&x.body.length>1&&x.body[0].length<=30){x.title=x.body.shift()}
+    if(x.title==='(제목 없음)'&&x.body.length&&x.body[0].length<=30){x.title=x.body.shift()}
     return {title:x.title,mnemonic:mnemonic(x.body),content:x.body.join('\n')};
   });
 }
+// 두문자: 같은 종류 번호(①②③, 1) 2), 가. 나. …)가 1부터 이어지는 첫 묶음의 첫 글자. 번호 묶음이 없으면 글머리표 묶음
+const HG='가나다라마바사아자차카타파하';
+function marker(s){
+  s=s.trim();let m;
+  if((m=s.match(/^(\(?)(\d{1,2})([).])/)))return {t:m[1]+'1'+m[3],n:+m[2],num:true};
+  if((m=s.match(/^(\(?)([가-힣])([).])/)))return {t:m[1]+'가'+m[3],n:HG.indexOf(m[2])+1,num:true};
+  if((m=s.match(/^[①-⑳]/)))return {t:'①',n:s.charCodeAt(0)-0x245F,num:true};
+  if((m=s.match(/^[⑴-⒇]/)))return {t:'⑴',n:s.charCodeAt(0)-0x2473,num:true};
+  if((m=s.match(/^[㉠-㉭]/)))return {t:'㉠',n:s.charCodeAt(0)-0x325F,num:true};
+  if((m=s.match(/^[㉮-㉻]/)))return {t:'㉮',n:s.charCodeAt(0)-0x326D,num:true};
+  if((m=s.match(/^[❶-❿]/)))return {t:'❶',n:s.charCodeAt(0)-0x2775,num:true};
+  if(/^([@®©]|ㅇ\d?)/.test(s))return {t:'①',n:0,num:true};   // 글자인식이 ①②③을 이렇게 잘못 읽을 때
+  return {t:s[0],n:0,num:false};
+}
 function mnemonic(body){
   for(const l of body){const m=l.match(/두문자\s*[:：)\]]?\s*(.+)/);if(m)return m[1].trim()}
-  const firsts=[];
-  for(const l of body){if(!ENUM.test(l))continue;const ch=l.replace(ENUM,'').match(/[가-힣A-Za-z0-9]/);if(ch)firsts.push(ch[0])}
-  return firsts.length>=2?firsts.join(''):'';
+  const runs=[],open={};
+  for(const l of body){
+    const m=l.match(ENUM);if(!m)continue;
+    const k=marker(m[0]);
+    let r=open[k.t];
+    if(!r||k.n===1){r={k,list:[]};runs.push(r);open[k.t]=r}
+    const ch=l.slice(m[0].length).match(/[가-힣A-Za-z0-9]/);if(ch)r.list.push(ch[0]);
+  }
+  const ok=runs.filter(r=>r.list.length>=2&&r.list.length<=10);
+  const pick=ok.find(r=>r.k.num)||ok[0];
+  return pick?pick.list.join(''):'';
 }
 async function generate(){
   if(busy||!pages.length)return;
   busy=true;renderThumbs();$('#uerr').textContent='';
   let set=cur?cur:{id:newId(),name:($('#nm')?.value||'').trim()||('공부자료 '+today()),date:today(),created:Date.now(),updated:Date.now(),pages:0,items:[]};
-  const base=set.pages||0;
-  pages.forEach((p,i)=>{if(p.page==null)p.page=base+i+1});
-  set.pages=Math.max(base,...pages.map(p=>p.page));
-  const todo=pages.map((p,i)=>i).filter(i=>pages[i].status!=='완료');
+  let next=(set.pages||0)+1;
+  for(const p of pages)if(p.page!=null)next=Math.max(next,p.page+p.n);
+  for(const p of pages)if(p.page==null){p.page=next;next+=p.n}
+  set.pages=Math.max(set.pages||0,...pages.map(p=>p.page+p.n-1));
+  const todo=pages.filter(p=>p.status!=='완료');
+  const total=todo.reduce((s,p)=>s+(p.pdf?p.n-(p.ok||[]).length:1),0);
   $('#pw').hidden=false;
-  let done=0,fail=0;
+  let done=0,fail=0,w=null;
+  const ocr=async(canvas,label)=>{
+    if(!w){
+      $('#ptxt').textContent='글자인식 준비 중… (처음엔 몇 분 걸릴 수 있어요)';
+      onProg=m=>{if(m.status&&/load|initializ/i.test(m.status))$('#ptxt').textContent='글자인식 준비 중… '+Math.round((m.progress||0)*100)+'%'};
+      w=await getWorker();
+    }
+    onProg=m=>{if(m.status==='recognizing text'){$('#ptxt').textContent=`${label} 읽는 중… ${Math.round(m.progress*100)}% (${done+1}/${total})`;$('#pbar').style.width=((done+m.progress)/total*100)+'%'}};
+    return (await w.recognize(canvas)).data;
+  };
+  const add=(items,pg)=>{
+    items.forEach(x=>x.page=pg);
+    const at=set.items.findIndex(x=>x.page>pg);
+    if(at<0)set.items.push(...items);else set.items.splice(at,0,...items);
+    set.updated=Date.now();putSet(set);
+  };
   try{
-    $('#ptxt').textContent='글자인식 준비 중… (처음엔 몇 분 걸릴 수 있어요)';
-    onProg=m=>{if(m.status&&/load|initializ/i.test(m.status))$('#ptxt').textContent='글자인식 준비 중… '+Math.round((m.progress||0)*100)+'%'};
-    const w=await getWorker();
-    for(const i of todo){
-      const p=pages[i];
+    for(const p of todo){
       p.status='읽는 중';renderThumbs();
-      onProg=m=>{if(m.status==='recognizing text'){$('#ptxt').textContent=`${i+1}쪽 읽는 중… ${Math.round(m.progress*100)}% (${done+1}/${todo.length})`;$('#pbar').style.width=((done+m.progress)/todo.length*100)+'%'}};
+      if(!p.pdf){
+        try{
+          const items=structure(await ocr(await prep(p.blob),p.page+'쪽'));
+          if(!items.length)throw new Error('글자 없음');
+          add(items,p.page);p.status='완료';
+        }catch(e){if(e&&/글자인식 프로그램/.test(e.message))throw e;p.status='실패';fail++}
+        done++;renderThumbs();continue;
+      }
+      // PDF: 쪽마다 글자를 꺼내고, 글자가 없는 쪽(스캔)은 그림으로 그려 글자인식
+      p.ok=p.ok||[];let bad=0,doc;
+      try{doc=await openPdf(p.blob)}catch(e){p.status='실패';fail++;continue}
       try{
-        const c=await prep(p.blob);
-        const {data}=await w.recognize(c);
-        const items=structure(data);
-        if(!items.length)throw new Error('글자 없음');
-        items.forEach(x=>x.page=p.page);
-        const at=set.items.findIndex(x=>x.page>p.page);
-        if(at<0)set.items.push(...items);else set.items.splice(at,0,...items);
-        p.status='완료';set.updated=Date.now();putSet(set);
-      }catch(e){p.status='실패';fail++}
-      done++;renderThumbs();
+        for(let k=1;k<=p.n;k++){
+          if(p.ok.includes(k))continue;
+          const pg=p.page+k-1,label=`${p.blob.name.replace(/\.pdf$/i,'')} ${k}/${p.n}쪽`;
+          p.status=`${k}/${p.n}쪽`;renderThumbs();
+          $('#ptxt').textContent=`${label} 읽는 중… (${done+1}/${total})`;$('#pbar').style.width=(done/total*100)+'%';
+          try{
+            const page=await doc.getPage(k);
+            const tl=await pdfLines(page);
+            const chars=tl.lines.reduce((s,l)=>s+l.text.replace(/\s/g,'').length,0);
+            let items;
+            if(chars>=20)items=structure(tl,true);
+            else{const c=await renderPage(page,2200);c.getContext('2d');const g=document.createElement('canvas');g.width=c.width;g.height=c.height;const x=g.getContext('2d');x.filter='grayscale(1) contrast(1.15)';x.drawImage(c,0,0);items=structure(await ocr(g,label))}
+            if(items.length)add(items,pg);
+            p.ok.push(k);
+          }catch(e){if(e&&/글자인식 프로그램/.test(e.message))throw e;bad++}
+          done++;
+        }
+      }finally{doc.destroy()}
+      if(bad){p.status=`${bad}쪽 실패`;fail+=bad}else p.status='완료';
+      renderThumbs();
     }
   }catch(e){$('#uerr').textContent=e.message||'글자인식을 시작하지 못했어요.';busy=false;renderThumbs();return}
   $('#pbar').style.width='100%';busy=false;
@@ -243,7 +369,7 @@ async function generate(){
     try{sessionStorage.removeItem('nm')}catch(_){}
     cur=set;if(location.hash.slice(1)===set.id)renderSet();else location.hash=set.id;
   }else{
-    $('#ptxt').textContent=`${fail}쪽은 글자를 찾지 못했어요. 더 밝고 반듯하게 찍어서 바꾸거나, 다시 눌러 보세요.`;
+    $('#ptxt').textContent=`${fail}쪽은 읽지 못했어요. 사진은 더 밝고 반듯하게 찍어서 바꾸거나, 버튼을 다시 눌러 그 쪽만 다시 읽어 보세요.`;
     if(set.items.length){cur=set}
     renderThumbs();
   }
@@ -357,7 +483,7 @@ async function makePDF(){
 
 window.addEventListener('pagehide',flush);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__test={structure,mnemonic,ankiText,prep};
+window.__test={structure,mnemonic,ankiText,prep,pdfLines,openPdf,getPages:()=>pages,addFile:f=>$('#fileIn').onchange({target:{files:[f],value:''}})};
 route();
 }
 </script>

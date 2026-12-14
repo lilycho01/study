@@ -1,5 +1,5 @@
 // 앱 화면과 글자인식 프로그램을 폰에 저장해 두고, 인터넷이 느려도 열리게 한다
-const CACHE = 'study-v1';
+const CACHE = 'study-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
